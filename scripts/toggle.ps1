@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 
-if (Get-Process -Name 'vodka','game_scarlett_master','larp' -ErrorAction SilentlyContinue) {
+if (Get-Process -Name 'vodka','game_scarlett_master','larp','victory-suspect','victory-suspect-znver5' -ErrorAction SilentlyContinue) {
     throw 'GTA VI is currently running. Close the game first before toggling the mod.'
 }
 
@@ -11,6 +11,9 @@ $inputPath = if (Test-Path -LiteralPath "$defaultGame\levels.rpf") {
     Read-Host "Enter path to your GTA VI 'game' folder"
 }
 $game = if ([string]::IsNullOrWhiteSpace($inputPath)) { $defaultGame } else { $inputPath.Trim().Trim('"') }
+if (Test-Path -LiteralPath (Join-Path $game '.real-vehicles-suspect.json')) {
+    throw 'This game folder has a SUSPECT pack. Use suspect.bat to manage or remove it first.'
+}
 
 $vodka = $null
 foreach ($candidate in @((Join-Path $env:LOCALAPPDATA 'VODKA'), (Join-Path $game 'vodka'))) {

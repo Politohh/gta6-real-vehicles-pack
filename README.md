@@ -49,7 +49,37 @@ An experimental, work-in-progress **157 real-world vehicle replacement pack** fo
 
 ---
 
-## How to Install (Simple 3-Step Setup)
+## VIctory Suspect 2.0.1 and 2.0.0 (Windows, experimental)
+
+Use **`suspect.bat`** for all three actions below. The other batch files are for Vodka.
+Use the [SUSPECT 2.0.1 launcher and engine](https://github.com/DKSus17/Suspect/releases/tag/v2.0.1).
+The installer also supports [2.0.0](https://github.com/DKSus17/Suspect/releases/tag/v2.0.0).
+The release includes the OpenSix Lite loader built for Vodka. File installation has been tested with
+fixtures. **Mounting the overlay in a live SUSPECT session still needs confirmation.**
+
+1. Use a clean 1.0.2.1 game folder, with about **8 GB free** while staging the download.
+   In SUSPECT, select the engine in Versions. Turn off **SUSPECT Menu** under Mods,
+   launch once and exit so the launcher can park VISE. Both loaders need the same
+   `xinput1_4.dll`. If another mod needs VISE, use a separate installation instead.
+2. Extract this repository ZIP. Double-click **`suspect.bat`**, review both paths and
+   confirm. The script reads `launcher\config.json` under `%LOCALAPPDATA%\VIctorySuspect`
+   (or `VICTORY_SUSPECT_HOME`). It verifies the downloads, syncs metadata in staging and
+   puts the loader beside `versions\<selected>\victory-suspect.exe`. No Kerosene list,
+   launcher settings, VISE files or game archives are replaced. Conflicting files stop installation.
+3. Start the same version with **Play**. Look for a known replacement, e.g. Tempesta → Huracán.
+   Close the game and run **`suspect.bat`** again to toggle or uninstall. Keep the same engine
+   selected until uninstalling. Remove the pack before deleting the engine, switching to Vodka
+   on this game folder or turning VISE back on. The overlay is shared by anyone using this game folder.
+
+**Upgrading from 2.0.0 to 2.0.1 with the pack installed?** Close the game, select 2.0.0 in
+the launcher and uninstall the pack with `suspect.bat`. Select 2.0.1 and repeat steps 1–3.
+The loader belongs to one engine folder, while the pack uses the shared game folder.
+Keep your saves and shader cache.
+
+For a read-only check, run `powershell -NoProfile -File scripts\suspect.ps1 -Action Check`.
+Keep `.real-vehicles-suspect.json` in the game folder for file verification and removal.
+
+## How to Install on Vodka (Simple 3-Step Setup)
 
 ### Requirements
 - **GTA VI** (`1.0.2.1`) running via **[Vodka](https://github.com/skuza-oss/vodka)** (supports both **Vodka 0.9.0+** in `%LocalAppData%\VODKA` and **Vodka 0.8.x** in `game\vodka\`)

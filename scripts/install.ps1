@@ -1,13 +1,12 @@
 $ErrorActionPreference = 'Stop'
-$RepoSlug = 'Politohh/gta6-real-vehicles-pack'
-$BaseUrl  = "https://github.com/$RepoSlug/releases/latest/download"
+. "$PSScriptRoot\payload.ps1"
 
 Write-Host '======================================================' -ForegroundColor Cyan
 Write-Host '  GTA VI Real Vehicles Pack (157 Vehicles) Installer'  -ForegroundColor Cyan
 Write-Host '======================================================' -ForegroundColor Cyan
 Write-Host ''
 
-if (Get-Process -Name 'vodka','game_scarlett_master','larp' -ErrorAction SilentlyContinue) {
+if (Get-Process -Name 'vodka','game_scarlett_master','larp','victory-suspect','victory-suspect-znver5' -ErrorAction SilentlyContinue) {
     throw 'GTA VI is currently running. Please close the game first (Vodka Launcher can stay open).'
 }
 
@@ -21,6 +20,10 @@ if (Test-Path -LiteralPath "$defaultGame\levels.rpf") {
 
 if (!(Test-Path -LiteralPath "$game\levels.rpf") -or !(Test-Path -LiteralPath "$game\packs.rpf")) {
     throw "Could not find levels.rpf and packs.rpf inside: $game"
+}
+
+if (Test-Path -LiteralPath (Join-Path $game '.real-vehicles-suspect.json')) {
+    throw 'This game folder has a SUSPECT pack. Use suspect.bat to manage or remove it first.'
 }
 
 $expectedLevelsSize = 76155065056L
@@ -48,37 +51,8 @@ if (!(Test-Path -LiteralPath (Join-Path $vodka 'vodka.exe'))) {
 $tmp = Join-Path (Split-Path -Parent $PSScriptRoot) 'temp-download'
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 
-function Get-ReleaseFile([string]$Name) {
-    $dst = Join-Path $tmp $Name
-    Write-Host "Downloading $Name..." -ForegroundColor Yellow
-    & curl.exe -L --fail --retry 3 --progress-bar -o $dst "$BaseUrl/$Name"
-    if ($LASTEXITCODE -ne 0) { throw "Failed to download $Name (curl exit $LASTEXITCODE)" }
-    return $dst
-}
-
-function Confirm-Sha256([string]$Path, [string]$Expected) {
-    $actual = (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToUpper()
-    if ($actual -ne $Expected.ToUpper()) {
-        throw "Checksum mismatch on $(Split-Path -Leaf $Path): expected $Expected, got $actual"
-    }
-}
-
-$sumsPath = Get-ReleaseFile 'SHA256SUMS.txt'
-$sums = @{}
-foreach ($line in Get-Content -LiteralPath $sumsPath) {
-    if ($line -match '^([0-9A-Fa-f]{64})\s+(.+)$') {
-        $sums[$Matches[2].Trim()] = $Matches[1].ToUpper()
-    }
-}
-
-$p1   = Get-ReleaseFile 'levels.o6tail.part1'
-Confirm-Sha256 $p1 $sums['levels.o6tail.part1']
-
-$p2   = Get-ReleaseFile 'levels.o6tail.part2'
-Confirm-Sha256 $p2 $sums['levels.o6tail.part2']
-
-$zip  = Get-ReleaseFile 'pack-extras.zip'
-Confirm-Sha256 $zip $sums['pack-extras.zip']
+$sums = Get-PackPayload $tmp
+$zip = Join-Path $tmp 'pack-extras.zip'
 
 # Backup existing xinput1_4.dll and vehicles_captured.txt if present
 $stamp  = Get-Date -Format 'yyyyMMdd-HHmmss'
@@ -101,18 +75,7 @@ if ($backedUp) {
 $modsDir = Join-Path $game 'mods'
 New-Item -ItemType Directory -Force -Path $modsDir | Out-Null
 $levelsOut = Join-Path $modsDir 'levels.o6tail'
-Write-Host 'Reassembling levels.o6tail (~3.58 GB)...' -ForegroundColor Yellow
-$outStream = [IO.File]::Create($levelsOut)
-try {
-    foreach ($part in @($p1, $p2)) {
-        $inStream = [IO.File]::OpenRead($part)
-        try { $inStream.CopyTo($outStream, 4 * 1024 * 1024) } finally { $inStream.Dispose() }
-    }
-} finally {
-    $outStream.Dispose()
-}
-Write-Host 'Verifying reassembled levels.o6tail SHA-256...' -ForegroundColor Yellow
-Confirm-Sha256 $levelsOut $sums['levels.o6tail']
+Join-PackTail $tmp $levelsOut $sums
 
 # Extract pack-extras.zip
 $extractDir = Join-Path $tmp 'extras'
@@ -128,14 +91,7 @@ foreach ($rel in @('mods\packs.o6tail','mods\levels.o6meta','mods\packs.o6meta',
 }
 
 # Sync base-archive LastWriteTime (offset 0x10) in .o6meta to this machine's levels.rpf / packs.rpf
-foreach ($name in @('levels', 'packs')) {
-    $rpfPath  = Join-Path $game "$name.rpf"
-    $metaPath = Join-Path $modsDir "$name.o6meta"
-    $ft       = (Get-Item -LiteralPath $rpfPath).LastWriteTimeUtc.ToFileTimeUtc()
-    $bytes    = [IO.File]::ReadAllBytes($metaPath)
-    [Array]::Copy([BitConverter]::GetBytes([int64]$ft), 0, $bytes, 16, 8)
-    [IO.File]::WriteAllBytes($metaPath, $bytes)
-}
+Sync-PackMetadata $game $modsDir
 Write-Host 'Synced overlay metadata timestamps to your local levels.rpf / packs.rpf.' -ForegroundColor Green
 
 # Install OpenSix Lite loader into the actual Vodka directory (next to vodka.exe)
