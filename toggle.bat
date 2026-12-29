@@ -1,5 +1,5 @@
 @echo off
 setlocal
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\toggle.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\toggle.ps1" %*
 echo.
 pause
