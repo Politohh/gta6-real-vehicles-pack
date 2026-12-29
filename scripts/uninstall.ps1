@@ -1,47 +1,63 @@
+param(
+    [string]$LauncherDir,
+    [string]$GameDir
+)
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'common.ps1')
 
-if (Get-Process -Name 'vodka','game_scarlett_master','larp' -ErrorAction SilentlyContinue) {
-    throw 'GTA VI is currently running. Close the game first before uninstalling.'
-}
+Assert-GameClosed
 
-$defaultGame = 'C:\Games\Grand Theft Auto VI\game'
-$inputPath = if (Test-Path -LiteralPath "$defaultGame\levels.rpf") {
-    Read-Host "GTA VI 'game' folder [Press Enter for $defaultGame]"
-} else {
-    Read-Host "Enter path to your GTA VI 'game' folder"
-}
-$game = if ([string]::IsNullOrWhiteSpace($inputPath)) { $defaultGame } else { $inputPath.Trim().Trim('"') }
+$launcher = Select-Launcher $LauncherDir
+$game     = Select-GameDir $GameDir $launcher
 
+# Only this pack's files are removed; anything else in game\mods stays.
 foreach ($dir in @('mods', 'mods.real-vehicles-off')) {
     $p = Join-Path $game $dir
-    if (Test-Path -LiteralPath $p) {
-        Remove-Item -LiteralPath $p -Recurse -Force
+    if (!(Test-Path -LiteralPath $p)) { continue }
+    foreach ($name in $PackFiles + @($LoaderName, "$LoaderName.disabled")) {   # Darner's loader is in game\mods
+        $file = Join-Path $p $name
+        if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file -Force }
+    }
+    if (@(Get-ChildItem -LiteralPath $p -Force).Count -eq 0) {
+        Remove-Item -LiteralPath $p -Force
         Write-Host "Removed $p" -ForegroundColor Yellow
+    } else {
+        Write-Host "Removed this pack's files from $p (other files there were kept)" -ForegroundColor Yellow
     }
 }
 
-$vodka = $null
-foreach ($candidate in @((Join-Path $env:LOCALAPPDATA 'VODKA'), (Join-Path $game 'vodka'))) {
-    if ($candidate -and (Test-Path -LiteralPath (Join-Path $candidate 'vodka.exe'))) {
-        $vodka = $candidate
-        break
+if ($launcher.Type -ne 'Vodka') {
+    foreach ($file in @($launcher.LoaderPath, "$($launcher.LoaderPath).disabled", (Join-Path $launcher.Dir $GameDirFile[$launcher.Type]))) {
+        if (Test-Path -LiteralPath $file) {
+            Remove-Item -LiteralPath $file -Force
+            Write-Host "Removed $file" -ForegroundColor Yellow
+        }
     }
-}
-
-# Restore most recent backup created by install.ps1 if present
-$backups = Get-ChildItem -LiteralPath $game -Directory -Filter 'mods-backup-*' -ErrorAction SilentlyContinue | Sort-Object Name -Descending
-if ($backups -and $vodka) {
-    $latest = $backups[0].FullName
-    foreach ($rel in @('xinput1_4.dll', 'mods\Kerosene\vehicles_captured.txt')) {
-        $src = Join-Path $latest $rel
-        if (!(Test-Path -LiteralPath $src)) { $src = Join-Path $latest "vodka\$rel" }
-        if (Test-Path -LiteralPath $src) {
-            Copy-Item -LiteralPath $src -Destination (Join-Path $vodka $rel) -Force
-            Write-Host "Restored $rel from $latest" -ForegroundColor Green
+    foreach ($dir in $launcher.KeroseneDirs) {
+        $list     = Join-Path $dir $KeroseneList
+        $original = "$list.before-real-vehicles"
+        if (Test-Path -LiteralPath "$list.real-vehicles-off") { Remove-Item -LiteralPath "$list.real-vehicles-off" -Force }
+        if (Test-Path -LiteralPath $original) {
+            Move-Item -LiteralPath $original -Destination $list -Force
+            Write-Host "Restored $list" -ForegroundColor Green
         }
     }
 } else {
-    Write-Host 'No install backup folder found. If you use Kerosene, you may want to re-run Kerosene install.bat to restore its xinput1_4.dll.' -ForegroundColor DarkYellow
+    # Restore most recent backup created by install.ps1 if present
+    $backups = @(Get-ChildItem -LiteralPath $game -Directory -Filter 'mods-backup-*' -ErrorAction SilentlyContinue | Sort-Object Name -Descending)
+    if ($backups.Count -gt 0) {
+        $latest = $backups[0].FullName
+        foreach ($rel in @('xinput1_4.dll', 'mods\Kerosene\vehicles_captured.txt')) {
+            $src = Join-Path $latest $rel
+            if (!(Test-Path -LiteralPath $src)) { $src = Join-Path $latest "vodka\$rel" }
+            if (Test-Path -LiteralPath $src) {
+                Copy-Item -LiteralPath $src -Destination (Join-Path $launcher.Dir $rel) -Force
+                Write-Host "Restored $rel from $latest" -ForegroundColor Green
+            }
+        }
+    } else {
+        Write-Host 'No install backup folder found. If you use Kerosene, you may want to re-run Kerosene install.bat to restore its xinput1_4.dll.' -ForegroundColor DarkYellow
+    }
 }
 
 Write-Host 'Uninstall complete.' -ForegroundColor Green
