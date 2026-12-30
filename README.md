@@ -1,17 +1,20 @@
-# GTA VI Real Vehicles Pack (157 Vehicles — WIP)
+# GTA VI Real Vehicles Pack (157 Vehicles — WIP) — PengVIn Port
 
 ![Views](https://hits.sh/github.com/Politohh/gta6-real-vehicles-pack.svg?style=for-the-badge&label=Views&color=0e75b6)
 [![Downloads](https://img.shields.io/github/downloads/Politohh/gta6-real-vehicles-pack/total?style=for-the-badge&logo=github&label=Downloads&color=2ea44f)](https://github.com/Politohh/gta6-real-vehicles-pack/releases)
 
 ![Lamborghini Huracán LP 610-4 in GTA VI](screenshots/03-huracan-mountain.jpg)
 
-An experimental, work-in-progress **157 real-world vehicle replacement pack** for **GTA VI** running on **Vodka** via **OpenSix Lite** + **Kerosene** (with custom private rims, converted lighting/glass/interiors, and the BMW M5 E60 V10 audio swap).
+An experimental, work-in-progress **157 real-world vehicle replacement pack** for **GTA VI** running natively on Linux with **[PengVIn](https://git.gtahub.st/Panzanella/PengVIn)** (with custom private rims, converted lighting/glass/interiors, and the BMW M5 E60 V10 audio swap).
+
+This fork adapts the original Vodka/OpenSix Lite release to **PengVIn's native Linux mod ABI**. It does not need Vodka, Wine, the Windows `xinput1_4.dll` loader, or Kerosene to replace the vehicles.
 
 > **⚠️ Work-in-Progress / Known Bugs**
 > This pack was built as a personal project and archived here so it isn't lost. Expect bugs and rough edges:
 > - Some vehicles still have visual, collision, LOD, or door-physics quirks in motion.
-> - **Game build requirement:** Built against the **Xbox Series 1.0.2.1** base archives (`levels.rpf` / `packs.rpf`) under **Vodka 0.8.1**. Because OpenSix Lite metadata pins the exact base archive size/header, it may not mount on a different GTA VI build.
-> - Original GTA VI game files are **not** included — this only contains the OpenSix Lite overlay, loader, and Kerosene vehicle list.
+> - **Game build requirement:** built against the **Xbox Series 1.0.2.1** base archives (`levels.rpf` / `packs.rpf`) under PengVIn. Because the overlay metadata pins the exact base archive size/header, it may not mount on a different GTA VI build.
+> - Original GTA VI game files are **not** included — the included release files are only the vehicle overlay, metadata, E60 audio block, and Kerosene spawn list.
+> - The old Windows/Vodka PowerShell scripts (`scripts/*.ps1`) are kept untouched for the original release; they are not used by the PengVIn installer.
 
 ---
 
@@ -49,61 +52,67 @@ An experimental, work-in-progress **157 real-world vehicle replacement pack** fo
 
 ---
 
-## How to Install (Simple 3-Step Setup)
+## How to Install (PengVIn / Linux)
 
 ### Requirements
-- **GTA VI** (`1.0.2.1`) running via **[Vodka](https://github.com/skuza-oss/vodka)** (supports both **Vodka 0.9.0+** in `%LocalAppData%\VODKA` and **Vodka 0.8.x** in `game\vodka\`)
-- **[Kerosene](https://github.com/ACDevkit/Kerosene)** installed in your Vodka `mods\` folder (optional, but recommended for spawning cars by name)
-- ~**4 GB** of free disk space during install (~**3.7 GB** installed)
-- **Close GTA VI** before running the installer (Vodka Launcher can stay open)
+- **GTA VI** (`1.0.2.1`, Xbox Series files) configured in **PengVIn** (`~/.config/PengVIn/config.toml`), with `levels.rpf` and `packs.rpf`
+- **PengVIn 0.3.3 or newer** (native mod ABI `1.8` or newer)
+- **Python 3.11+**, **g++** with **zlib** headers (`zlib.h`), and **curl**
+- **Close GTA VI** before installing (the PengVIn launcher can stay open)
+- About **4 GB** of free disk space with a CoW filesystem such as **btrfs** or **XFS** (the installer reflinks the game archives and only stores the overlay tail). On other filesystems the installer falls back to full archive copies and needs ~85 GB free.
 
 ### Steps
-1. Click the green **Code** button above → **Download ZIP**, and extract it anywhere (for example, your Desktop or Downloads folder).
-2. Double-click **`install.bat`**.
-3. Confirm your GTA VI `game` folder (the folder containing `levels.rpf`) and your **Vodka** folder (auto-detects `%LocalAppData%\VODKA` and `game\vodka`).
+1. Clone/download this repository anywhere.
+2. Run:
+   ```sh
+   ./install.sh
+   ```
+   If your release files are already downloaded somewhere (for example `~/Downloads`), the installer reuses and verifies them automatically. You can also pass `--source-dir /path/to/folder`, or `--game` / `--mods` to override PengVIn's configured folders.
+3. Launch GTA VI through **PengVIn**. **GTA VI Real Vehicles Pack** appears in the launcher's **Mods** tab.
 
-The installer will automatically:
-- Download the latest release files from GitHub (~3.7 GB total, split into two parts + extras)
-- Verify every file's **SHA-256 checksum**
-- Reassemble `levels.o6tail` and verify its integrity
-- Sync `levels.o6meta` / `packs.o6meta` timestamps to your local `levels.rpf` / `packs.rpf` so OpenSix Lite mounts cleanly on any `1.0.2.1` install
-- Back up your existing `xinput1_4.dll` and `mods\Kerosene\vehicles_captured.txt`
-- Install the 157-vehicle overlay (`game\mods\`), the OpenSix Lite loader (`xinput1_4.dll` next to `vodka.exe`, which automatically chains into `ViceHook.dll` / Kerosene), and the 157-car Kerosene menu list (`vehicles_captured.txt`)
+The installer automatically:
+- Downloads the release files from GitHub if needed (~3.7 GB total) and verifies every **SHA-256 checksum**
+- Builds the native Linux mod (`libgta6_real_vehicles.so`) against PengVIn's ABI
+- Creates two reflinked overlay archives in `~/.local/share/PengVIn/mods/real-vehicles-pack/overlay/` with the `levels.o6tail` / `packs.o6tail` data embedded before the archive trailer
+- Installs the 157-vehicle overlay manifest (`opensix-lite.txt`), metadata, and E60 audio block into the mod package
+- Syncs the `.o6meta` timestamps with your local `levels.rpf` / `packs.rpf`
+- Copies the 157-vehicle Kerosene spawn list into `.pengvin/data/Kerosene/vehicles_captured.txt` when Kerosene is installed
+- Never changes your original game archives
 
-### Recommended Vodka Setting
-In Vodka's graphics settings, raise **`Vehicle HD Count`** from `2` to **`8`–`16`** (if your GPU VRAM allows). Leaving it at `2` forces nearby traffic and parked cars onto lower-detail models even up close.
+### Recommended PengVIn Setting
+In PengVIn's graphics settings, raise **Vehicle HD Count** (or equivalent maximum vehicle texture quality) if your GPU VRAM allows. Leaving it low can force nearby traffic and parked cars onto lower-detail models even up close.
+
+---
+
+## How the Port Works
+- **`mod/real_vehicles_pack.cpp`** is a native PengVIn mod (C++17, PengVIn Mod ABI `1.8`).
+- It exposes `overlay/levels.rpf` and `overlay/packs.rpf` through PengVIn's `files.overlay` API, so the title reads the prepared archives instead of its originals.
+- It hooks the title's archive table setup/mount functions to apply the 689 OpenSix redirects and 402 added entries from `opensix-lite.txt` to the game's decrypted in-memory tables, and raises store capacities for the added files.
+- It serves the BMW M5 E60 engine audio block by substituting the `audio.rpf` read through PengVIn's `FileWatcher` API.
+- A single toggle in PengVIn's mod state switches between the 157 real vehicles and stock traffic.
 
 ---
 
 ## Toggling Off / Uninstalling
 
-- **Temporarily disable / re-enable all 157 cars:** Close GTA VI and double-click **`toggle.bat`**. This switches between the 157 real cars and stock GTA VI cars in one second without deleting any files.
-- **Uninstall completely:** Close GTA VI and double-click **`uninstall.bat`**. This removes `game\mods\` and restores your backed-up `xinput1_4.dll` and `vehicles_captured.txt`.
-- **Updating Kerosene later:** If you update Kerosene, **do not** overwrite `game\vodka\xinput1_4.dll` with Kerosene's own `xinput1_4.dll` — our OpenSix Lite `xinput1_4.dll` already loads `mods\ViceHook.dll` and `Kerosene.asi`. Just update `mods\ViceHook.dll`, `mods\Kerosene.asi`, and the `mods\Kerosene\` data files.
+- **Temporarily disable / re-enable all 157 cars:** Close GTA VI and run **`./toggle.sh`**. This changes the mod's enabled state in PengVIn without deleting any files.
+- **Uninstall completely:** Close GTA VI and run **`./uninstall.sh`**. This removes the mod package and restores any Kerosene `vehicles_captured.txt` backup. Your original game files remain untouched.
+- **Launcher alternative:** You can also enable/disable/uninstall the mod directly from PengVIn's **Mods** tab.
 
 ---
 
-## Manual Install (Alternative)
-
-> **Recommended:** Use `install.bat` above — it automatically places `xinput1_4.dll` next to `vodka.exe` and syncs the `.o6meta` timestamps to your `levels.rpf` / `packs.rpf`.
-
-If you prefer to install by hand from the [Releases](../../releases/latest) page:
-1. Download `levels.o6tail.part1`, `levels.o6tail.part2`, and `pack-extras.zip`.
-2. Combine the two parts into `levels.o6tail`:
-   ```cmd
-   copy /b levels.o6tail.part1 + levels.o6tail.part2 levels.o6tail
-   ```
-3. Extract `mods\` from `pack-extras.zip` into your GTA VI `game` folder (next to `levels.rpf`), and move the combined `levels.o6tail` into `game\mods\levels.o6tail`.
-4. Copy `vodka\xinput1_4.dll` from `pack-extras.zip` into your **real Vodka folder** (next to `vodka.exe`, e.g. `%LocalAppData%\VODKA\xinput1_4.dll` on Vodka 0.9.0+ or `game\vodka\xinput1_4.dll` on Vodka 0.8.x).
-5. *(Optional)* Copy `vodka\mods\Kerosene\vehicles_captured.txt` into your Vodka `mods\Kerosene\` folder.
-6. Sync the `.o6meta` timestamps in PowerShell (replace `C:\Games\Grand Theft Auto VI\game` with your GTA VI folder):
-   ```powershell
-   $g = 'C:\Games\Grand Theft Auto VI\game'; foreach ($n in 'levels','packs') { $ft = (Get-Item "$g/$n.rpf").LastWriteTimeUtc.ToFileTimeUtc(); $m = "$g/mods/$n.o6meta"; $b = [IO.File]::ReadAllBytes($m); [Array]::Copy([BitConverter]::GetBytes([int64]$ft), 0, $b, 16, 8); [IO.File]::WriteAllBytes($m, $b) }
-   ```
+## Manual Build (Optional)
+If you want to rebuild the mod library only:
+```sh
+g++ -std=c++17 -O2 -fPIC -shared -I mod mod/real_vehicles_pack.cpp \
+    -o ~/.local/share/PengVIn/mods/real-vehicles-pack/libgta6_real_vehicles.so -lz -pthread
+```
+The package needs `mod.toml`, the built library, `opensix-lite.txt`, `e60.engine`, the synced `.o6meta` files, and `overlay/levels.rpf` + `overlay/packs.rpf`.
 
 ---
 
 ## Credits & Acknowledgements
 
-- **Tools:** [OpenSix](https://github.com/OpenSix), [Vodka](https://github.com/skuza-oss/vodka), [Kerosene](https://github.com/ACDevkit/Kerosene), and [ViceHook](https://github.com/0x000NULL/vicehook).
+- **Tools:** [PengVIn](https://git.gtahub.st/Panzanella/PengVIn), [OpenSix](https://github.com/mybugga/OpenSix), [Vodka](https://github.com/skuza-oss/vodka), [Kerosene](https://github.com/ACDevkit/Kerosene), and [ViceHook](https://github.com/0x000NULL/vicehook).
 - **Vehicle Models:** All 157 real-world vehicle models were created by talented GTA V modding community authors on GTA5-Mods.com and GTAinside.com. Individual links are listed in [VEHICLES.md](VEHICLES.md). If you are an original author and would like your model credited differently or removed, please open an issue.
+- **Porting:** The runtime archive redirect/additions logic is adapted from OpenSix's larp plugin (GPL-3.0-or-later); PengVIn's native mod header is MIT-licensed (see `mod/pengvin_mod.h` and `mod/LICENSE`).

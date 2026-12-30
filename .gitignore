@@ -3,3 +3,5 @@
 *.zip
 *.tmp
 temp-download/
+__pycache__/
+*.pyc
